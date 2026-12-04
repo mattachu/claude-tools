@@ -5,6 +5,7 @@ sources: [backfill, chat]
 aliases: []
 ---
 Defaults version: 1211ddd7
+
 ## Defaults and failure modes
 - [stated] Prioritise accuracy and process integrity over speed; state uncertainty explicitly
 - [stated] Do not answer from general knowledge where current sources or consensus are relevant — search proactively first
