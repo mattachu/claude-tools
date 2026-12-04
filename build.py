@@ -87,7 +87,7 @@ def render(common, account, account_name, version):
     extra_items = dict(extra)
     out = list(preamble)
     if version:
-        out.append(VERSION_PREFIX + version)
+        out += [VERSION_PREFIX + version, ""]
     for i, (heading, items) in enumerate(sections):
         if i > 0:
             out.append("")
