@@ -4,4 +4,4 @@ description: Recorded size, version token and SHA-256 prefix of /preferences.md,
 sources: [chat]
 aliases: [preferences checksum, memory integrity record]
 ---
-- [stated] asked to remember: /preferences.md integrity record as of 2026-10-26 — 4574 bytes, version token 851131259c33, SHA-256 prefix 94b896a8af8c of the text as uploaded to GitHub (the token cannot be recomputed from the text)
+- [stated] asked to remember: /preferences.md integrity record as of 2026-12-04 — 4935 bytes, version token 6a92aa2ca70e, SHA-256 prefix 4b7bc20522de of the built file in GitHub (the token cannot be recomputed from the text)
