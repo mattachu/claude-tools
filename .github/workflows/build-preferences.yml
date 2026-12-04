@@ -1,0 +1,42 @@
+name: Build preferences
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "build.py"
+      - "preferences.md"
+      - "preferences-work.md"
+      - ".github/workflows/build-preferences.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-preferences
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: python3 build.py
+
+      - name: Commit generated files if they changed
+        run: |
+          if [ -z "$(git status --porcelain -- preferences.md preferences-work.md)" ]; then
+            echo "Generated files already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add preferences.md preferences-work.md
+          git commit -m "Rebuild preferences from src/"
+          # A push made with GITHUB_TOKEN does not start another workflow run, so no loop.
+          git pull --rebase origin main
+          git push origin HEAD:main

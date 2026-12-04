@@ -1,0 +1,2 @@
+## Session protocol
+- [stated] Session end: when Matt types !wrap, or when I think the session has reached its end (in which case ask whether to wrap first), identify possible memory changes; preferences are generated from source files kept elsewhere, so draft any preference change as text for Matt to apply to the source (saying whether it should apply to all accounts or only this one), and do not edit the stored preferences directly; for other memory files, offer updated versions for Matt to review rather than silently updating
