@@ -14,9 +14,15 @@ common section. Section order comes from common.md. An account heading that does
 not exist in common.md, a duplicate heading, or text before the first heading in an
 account file is an error, so nothing is silently dropped.
 
-A version line is inserted after the frontmatter. It is the first 8 hex digits of
-the SHA-256 of the normalised common.md, so both accounts show the same version
-when (and only when) their shared content is identical.
+A version line is inserted after the frontmatter:
+  Defaults version: YYYY-MM-DD (cccccccc.aaaa)
+  cccccccc  first 8 hex of SHA-256 of the normalised common.md; the same for every
+            account when (and only when) their shared source is identical
+  aaaa      first 4 hex of SHA-256 of this output without its version line and the
+            blank line after it, so it changes whenever this account's output changes
+            and can be checked from the file alone
+  date      UTC date the hashes last changed; an unchanged build keeps the existing
+            date, so the output is reproducible and --check stays stable
 
 Usage:
   python3 build.py              build outputs
@@ -24,7 +30,9 @@ Usage:
   python3 build.py --no-stamp   build without the version line (for testing)
 """
 import hashlib
+import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -34,6 +42,9 @@ TARGETS = {
     "preferences-work.md": "work",
 }
 VERSION_PREFIX = "Defaults version: "
+VERSION_RE = re.compile(
+    "^" + re.escape(VERSION_PREFIX) + r"(\d{4}-\d{2}-\d{2}) \(([0-9a-f]{8}\.[0-9a-f]{4})\)$"
+)
 
 
 class BuildError(Exception):
@@ -75,7 +86,8 @@ def parse(lines, name, allow_preamble):
     return preamble, sections
 
 
-def render(common, account, account_name, version):
+def render(common, account, account_name):
+    """Return (preamble lines, body lines). The version line goes between them."""
     preamble, sections = common
     _, extra = account
     known = {h for h, _ in sections}
@@ -85,16 +97,33 @@ def render(common, account, account_name, version):
                 f"src/{account_name}.md: heading '{heading}' is not in src/common.md"
             )
     extra_items = dict(extra)
-    out = list(preamble)
-    if version:
-        out += [VERSION_PREFIX + version, ""]
+    body = []
     for i, (heading, items) in enumerate(sections):
         if i > 0:
-            out.append("")
-        out.append("## " + heading)
-        out.extend(items)
-        out.extend(extra_items.get(heading, []))
-    return "\n".join(out) + "\n"
+            body.append("")
+        body.append("## " + heading)
+        body.extend(items)
+        body.extend(extra_items.get(heading, []))
+    return list(preamble), body
+
+
+def join(lines):
+    return "\n".join(lines) + "\n"
+
+
+def short_hash(text, n):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:n]
+
+
+def previous_date(path, hashes):
+    """Date from the existing output's version line, if its hashes are unchanged."""
+    if not path.exists():
+        return None
+    for line in path.read_text(encoding="utf-8").split("\n"):
+        m = VERSION_RE.match(line)
+        if m:
+            return m.group(1) if m.group(2) == hashes else None
+    return None
 
 
 def build(stamp=True):
@@ -103,10 +132,8 @@ def build(stamp=True):
         raise BuildError("src/common.md not found")
     common_lines = normalise(common_path.read_text(encoding="utf-8"))
     common = parse(common_lines, "src/common.md", allow_preamble=True)
-    version = None
-    if stamp:
-        digest = hashlib.sha256(("\n".join(common_lines) + "\n").encode("utf-8"))
-        version = digest.hexdigest()[:8]
+    common_hash = short_hash(join(common_lines), 8)
+    today = datetime.now(timezone.utc).date().isoformat()
     outputs = {}
     for target, account_name in TARGETS.items():
         path = SRC / f"{account_name}.md"
@@ -117,7 +144,14 @@ def build(stamp=True):
             f"src/{account_name}.md",
             allow_preamble=False,
         )
-        outputs[target] = render(common, account, account_name, version)
+        preamble, body = render(common, account, account_name)
+        plain = join(preamble + body)
+        if not stamp:
+            outputs[target] = plain
+            continue
+        hashes = f"{common_hash}.{short_hash(plain, 4)}"
+        date = previous_date(ROOT / target, hashes) or today
+        outputs[target] = join(preamble + [f"{VERSION_PREFIX}{date} ({hashes})", ""] + body)
     return outputs
 
 
