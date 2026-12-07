@@ -4,7 +4,7 @@ description: How Matt wants Claude to respond
 sources: [backfill, chat]
 aliases: []
 ---
-Defaults version: 1211ddd7
+Defaults version: 2026-12-07 (1211ddd7.d86f)
 
 ## Defaults and failure modes
 - [stated] Prioritise accuracy and process integrity over speed; state uncertainty explicitly
